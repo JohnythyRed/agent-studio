@@ -1,0 +1,106 @@
+services:
+  agent-studio:
+    build: .
+    image: agent-studio:latest
+    # Only reachable from this computer.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+      - ./plugins:/app/plugins
+      - sandbox-socket:/run/sandbox
+    environment:
+      # Agents' code (run_python, run_code) runs in the sandbox container below.
+      AGENT_STUDIO_SANDBOX_SOCKET: /run/sandbox/sandbox.sock
+      AGENT_STUDIO_SANDBOX_NET_SOCKET: /run/sandbox/net.sock
+    env_file:
+      - path: .env
+        required: false
+    # Lets agents reach local model servers (Ollama, LM Studio) on the host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    # Start after the sandbox is listening (the app works without it, but should not race it on the first start).
+    depends_on:
+      sandbox:
+        condition: service_healthy
+        required: false
+
+  # Code sandbox: no network, only the room workspaces, limited memory, CPU and processes.
+  sandbox:
+    build: ./sandbox
+    image: agent-studio-sandbox:latest
+    network_mode: none
+    init: true # reaps processes the code leaves behind
+    volumes:
+      - ./data/workspaces:/workspaces
+      - sandbox-socket:/run/sandbox
+    environment:
+      SANDBOX_SOCKET: /run/sandbox/sandbox.sock
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    # The server (root) gives every workspace its own user and folder permissions, then drops to that user for the
+    # code: SETUID/SETGID switch users, CHOWN/FOWNER/DAC_OVERRIDE manage the workspace folders, KILL stops runaway code.
+    # The code itself runs without any of these capabilities.
+    cap_add: [SETUID, SETGID, KILL, CHOWN, FOWNER, DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s = socket.socket(socket.AF_UNIX); s.connect('/run/sandbox/sandbox.sock')"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      start_interval: 1s
+      retries: 3
+
+  # Optional sandbox WITH internet access (pip install, APIs) for rooms that allow it:
+  #   docker compose --profile sandbox-net up -d
+  # It sits in its own network, so it cannot reach the app.
+  sandbox-net:
+    profiles: [sandbox-net]
+    image: agent-studio-sandbox:latest
+    build: ./sandbox
+    networks: [sandbox-internet]
+    init: true
+    volumes:
+      - ./data/workspaces:/workspaces
+      - sandbox-socket:/run/sandbox
+    environment:
+      SANDBOX_SOCKET: /run/sandbox/net.sock
+      SANDBOX_NETWORK: "1"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL, CHOWN, FOWNER, DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    restart: unless-stopped
+
+  # Tester mini app (tester/): http://localhost:8100 – docker compose --profile tester up -d
+  tester:
+    profiles: [tester]
+    build: ./tester
+    image: agent-studio-tester:latest
+    ports:
+      - "127.0.0.1:8100:8100"
+    environment:
+      TESTER_TARGET: http://agent-studio:8000
+      # Agent Studio reaches the tester's webhook receiver here.
+      TESTER_CALLBACK_URL: http://tester:8100
+    volumes:
+      - ./tester/data:/data
+    restart: unless-stopped
+
+volumes:
+  sandbox-socket:
+
+networks:
+  sandbox-internet:

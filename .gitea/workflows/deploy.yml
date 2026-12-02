@@ -1,0 +1,40 @@
+# Build the Docker images and redeploy on the homelab after every push to main.
+# Runs on the homelab Gitea runner (label "homelab"), which has access to the host Docker.
+# Deployment config lives in the stacks repo: /srv/homelab/stacks/agent-studio/docker-compose.yml
+# Note: when .gitea/workflows exists, Gitea ignores .github/workflows (CI still runs on GitHub).
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: homelab
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build sandbox image
+        run: docker build -t agent-studio-sandbox:latest ./sandbox
+
+      - name: Build app image
+        run: docker build -t agent-studio:latest .
+
+      - name: Deploy
+        run: docker compose -f /srv/homelab/stacks/agent-studio/docker-compose.yml up -d
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://agent-studio.<tailnet>.ts.net/ || true)
+            echo "attempt $i: HTTP $code"
+            case "$code" in 2??|3??) exit 0;; esac
+            sleep 2
+          done
+          echo "App did not come up" >&2
+          docker compose -f /srv/homelab/stacks/agent-studio/docker-compose.yml logs --tail 50 app
+          exit 1
+
+      - name: Clean up old images
+        run: docker image prune -f

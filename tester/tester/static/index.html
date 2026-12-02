@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent Studio Tester</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236d5efc%22/%3E%3Cpath d=%22M9 16.5l4.5 4.5L23 11%22 stroke=%22white%22 stroke-width=%223%22 fill=%22none%22/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="logo">✓</span> <span data-t="app.title">Agent Studio Tester</span></div>
+      <select id="lang">
+        <option value="cs">Čeština</option>
+        <option value="en">English</option>
+      </select>
+    </header>
+    <main>
+      <section class="card" id="connection">
+        <h2 data-t="conn.title"></h2>
+        <div class="grid2">
+          <label class="field"
+            ><span data-t="conn.target"></span><input id="target" />
+            <small data-t="conn.targetHint"></small>
+          </label>
+          <label class="field"
+            ><span data-t="conn.callback"></span><input id="callback" />
+            <small data-t="conn.callbackHint"></small>
+          </label>
+        </div>
+        <label class="field"
+          ><span data-t="conn.token"></span><input id="token" type="password" autocomplete="off" />
+          <small id="tokenHint"></small>
+        </label>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="remember" /> <span data-t="conn.remember"></span></label>
+          <div class="spacer"></div>
+          <button id="forget" class="ghost" data-t="conn.forget"></button>
+          <button id="connect" class="primary" data-t="conn.connect"></button>
+        </div>
+        <div id="who" class="who"></div>
+      </section>
+
+      <section class="card" id="suites">
+        <div class="row">
+          <h2 data-t="groups.title"></h2>
+          <div class="spacer"></div>
+          <label class="check"><input type="checkbox" id="all" /> <span data-t="groups.all"></span></label>
+        </div>
+        <div id="groups"></div>
+        <div class="row">
+          <div class="spacer"></div>
+          <button id="cancel" class="ghost hidden" data-t="run.cancel"></button>
+          <button id="start" class="primary" data-t="run.start"></button>
+        </div>
+      </section>
+
+      <section class="card hidden" id="current">
+        <div class="row">
+          <h2 id="runTitle"></h2>
+          <div class="spacer"></div>
+          <span id="runBadges"></span>
+        </div>
+        <div class="progress"><div id="bar"></div></div>
+        <div class="row report-bar">
+          <button id="showReport" class="ghost" data-t="report.open"></button>
+          <div class="spacer"></div>
+          <select id="exportKind">
+            <option value="groups" data-t="report.export.groups"></option>
+            <option value="scenarios" data-t="report.export.scenarios"></option>
+            <option value="endpoints" data-t="report.export.endpoints"></option>
+            <option value="calls" data-t="report.export.calls"></option>
+          </select>
+          <select id="exportSep" title="CSV">
+            <option value=";">; (Excel CZ)</option>
+            <option value=",">, (Excel EN)</option>
+          </select>
+          <button id="export" data-t="report.export"></button>
+        </div>
+        <div id="results"></div>
+      </section>
+
+      <section class="card hidden" id="report">
+        <div class="row">
+          <h2 data-t="report.title"></h2>
+          <div class="spacer"></div>
+          <div class="tabs">
+            <button data-view="summary" class="active" data-t="report.summary"></button>
+            <button data-view="full" data-t="report.full"></button>
+          </div>
+          <button id="closeReport" class="ghost small" data-t="report.close"></button>
+        </div>
+        <div id="reportBody"></div>
+      </section>
+
+      <section class="card" id="history">
+        <h2 data-t="history.title"></h2>
+        <div id="runs"></div>
+      </section>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

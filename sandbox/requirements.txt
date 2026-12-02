@@ -1,0 +1,13 @@
+# Libraries available to agents' code (same versions as the app).
+numpy==2.5.4
+pandas==3.1.0
+matplotlib==3.11.2
+openpyxl==3.1.5
+pillow==13.0.0
+beautifulsoup4==4.15.0
+httpx==0.28.1
+python-docx==1.2.0
+# MCP servers built by the 'MCP server' room are tested here (stdio client, mock API).
+mcp==2.3.0
+pyyaml==6.0.3
+jsonschema==4.26.0
